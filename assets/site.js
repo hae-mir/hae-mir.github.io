@@ -129,6 +129,36 @@
       <tr><td>${esc(r.date.length > 4 ? dot(r.date) : r.date)}</td><td>${esc(r.name)}</td><td>${esc(r.dist)}</td>
       <td class="num"><b>${esc(r.time)}</b></td><td>${esc(r.note || "")}</td></tr>`).join("");
 
+    if ($("#run-cal") && data.days) {
+      const days = data.days;
+      let cur = new Date(data.updated + "T00:00:00"); cur.setDate(1);
+      const first = new Date(Object.keys(days).sort()[0] + "T00:00:00"); first.setDate(1);
+      const last = new Date(data.updated + "T00:00:00"); last.setDate(1);
+      const draw = () => {
+        const y = cur.getFullYear(), mo = cur.getMonth();
+        const start = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate();
+        const lead = (start.getDay() + 6) % 7;
+        const key = (d) => `${y}-${String(mo + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        let cells = "", wk = 0, km = 0, runs = 0, rows = "";
+        const total = Math.ceil((lead + n) / 7) * 7;
+        for (let i = 0; i < total; i++) {
+          const d = i - lead + 1, inM = d >= 1 && d <= n, v = inM ? days[key(d)] : 0;
+          if (v) { wk++; km += v; runs++; }
+          const today = inM && key(d) === data.updated;
+          cells += `<div class="c${inM ? "" : " out"}${v ? " on" : ""}${today ? " today" : ""}">${inM ? `<i>${d}</i>${v ? `<b>${v.toFixed(1)}</b>` : ""}` : ""}</div>`;
+          if (i % 7 === 6) { rows += `<div class="wk">${cells}<div class="c sum">${wk ? wk + "회" : ""}</div></div>`; cells = ""; wk = 0; }
+        }
+        const prevOk = cur > first, nextOk = cur < last;
+        $("#run-cal").innerHTML = `
+          <div class="cal-head"><button type="button" data-d="-1" ${prevOk ? "" : "disabled"} aria-label="이전 달">‹</button>
+          <b>${y}.${String(mo + 1).padStart(2, "0")}</b><span>${runs}회 · ${km.toFixed(1)}km</span>
+          <button type="button" data-d="1" ${nextOk ? "" : "disabled"} aria-label="다음 달">›</button></div>
+          <div class="wk dow">${["월","화","수","목","금","토","일"].map((x) => `<div class="c">${x}</div>`).join("")}<div class="c sum">주</div></div>${rows}`;
+        $("#run-cal").querySelectorAll("button[data-d]").forEach((b) => b.addEventListener("click", () => { cur.setMonth(cur.getMonth() + +b.dataset.d); draw(); }));
+      };
+      draw();
+    }
+
     if ($("#run-certs")) {
       $("#run-certs").innerHTML = data.races.filter((r) => r.cert).map((r) =>
         `<a href="${esc(r.cert)}"><img src="${esc(r.cert)}" alt="${esc(r.name)} 기록증" loading="lazy">${esc(r.name)} ${esc(r.time)}</a>`).join("");

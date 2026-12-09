@@ -19,7 +19,7 @@ ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
 PER_PAGE = 10  # 카테고리별 한 페이지에 보일 글 수
 
-SITE_TITLE = "정해찬"
+SITE_TITLE = "HAECHAN JEONG"
 # 메뉴 순서. posts_title이 있으면 그 카테고리 글 목록을 페이지에 붙인다.
 CATEGORIES = [
     {"key": "about", "label": "소개", "file": "index.html", "page": "about", "posts_title": None},
@@ -108,6 +108,7 @@ def layout(title, body, active, root="", data_page="", desc=""):
         f'<li><a href="{root}{c["file"]}"{" aria-current=\"page\"" if c["key"] == active else ""}>{c["label"]}</a></li>'
         for c in CATEGORIES)
     dp = f' data-page="{data_page}"' if data_page else ""
+    dp += ' class="theme-base"'
     script = f'<script src="{root}assets/site.js"></script>' if data_page else ""
     return f"""<!DOCTYPE html>
 <html lang="ko">
@@ -118,8 +119,10 @@ def layout(title, body, active, root="", data_page="", desc=""):
 <meta name="description" content="{esc(desc or '유기 반도체 박막 연구, 러닝 기록, 투자일기')}">
 {FAVICON}
 <link rel="stylesheet" href="{root}assets/style.css">
+<meta name="theme-color" content="#0e0d0c">
 </head>
 <body{dp}>
+<script>document.documentElement.classList.add("js")</script>
 <nav class="nav"><div class="wrap">
   <a class="brand" href="{root}index.html">{SITE_TITLE}</a>
   <ul>{nav}</ul>
@@ -129,6 +132,15 @@ def layout(title, body, active, root="", data_page="", desc=""):
 </main>
 <footer><div class="wrap">© {SITE_TITLE}</div></footer>
 {script}
+<script>{{
+  const els = document.querySelectorAll(".reveal, main > section, .hero, .hero-xl, .band");
+  els.forEach((el) => el.classList.add("reveal"));
+  if (!("IntersectionObserver" in window)) {{ els.forEach((el) => el.classList.add("in")); }}
+  else {{
+    const io = new IntersectionObserver((es) => es.forEach((e) => {{ if (e.isIntersecting) {{ e.target.classList.add("in"); io.unobserve(e.target); }} }}), {{ threshold: 0.12 }});
+    els.forEach((el) => io.observe(el));
+  }}
+}}</script>
 </body>
 </html>
 """
@@ -164,7 +176,8 @@ def posts_section(cat, posts, page, root):
     total = len(posts)
     pages = max(1, math.ceil(total / PER_PAGE))
     chunk = posts[(page - 1) * PER_PAGE: page * PER_PAGE]
-    head = f'<h2>{esc(cat["posts_title"])}</h2>'
+    en = {"running": "Journal", "invest": "Notes", "study": "Notes", "life": "Days"}.get(cat["key"], "")
+    head = f'<h2 data-en="{en}">{esc(cat["posts_title"])}</h2>'
     if not total:
         lst = '<div class="empty">아직 쓴 글이 없습니다.</div>'
     else:
@@ -194,10 +207,11 @@ def build():
                 body = (ROOT / "content" / "pages" / f'{c["page"]}.html').read_text(encoding="utf-8")
             else:
                 intro = c.get("intro") or ""
-                body = f'<header class="hero"><h1>{esc(c["label"])}</h1><p>{esc(intro)}</p></header><!--POSTS-->'
+                en = {"study": "Study", "life": "Days"}.get(c["key"], c["label"])
+                body = f'<header class="hero"><h1>{esc(en)}</h1><p>{esc(c["label"])} · {esc(intro)}</p></header><!--POSTS-->'
             if c["key"] == "about":
                 recent = "".join(post_card(p, "") for p in posts[:5]) or '<div class="empty">아직 글이 없습니다.</div>'
-                sec_recent = f'<section><h2>최근 글</h2>{recent}</section>'
+                sec_recent = f'<section class="reveal"><h2 data-en="Latest">최근 글</h2>{recent}</section>'
                 body = body.replace("<!--RECENT-->", sec_recent) if "<!--RECENT-->" in body else body + sec_recent
             if c["posts_title"]:
                 sec = posts_section(c, cposts, page, "")

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+<defs>
+<filter id="r"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+<filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .16 0"/></filter>
+<radialGradient id="w" cx="30%" cy="20%" r="90%"><stop offset="0" stop-color="#2a2620"/><stop offset="1" stop-color="#121110"/></radialGradient>
+<clipPath id="b"><circle cx="150" cy="232" r="62"/></clipPath>
+</defs>
+<rect width="300" height="400" fill="url(#w)"/>
+<g filter="url(#r)">
+<rect x="80" y="236" width="140" height="70" fill="#f37021" clip-path="url(#b)" opacity=".92"/>
+<path d="M88 238 q16 -8 31 0 t31 0 t31 0 t31 0" stroke="#121110" stroke-width="3" fill="none" clip-path="url(#b)"/>
+</g>
+<g filter="url(#r)" stroke="#d6c8a9" stroke-width="2.6" fill="none" stroke-linecap="round">
+<path d="M135 92 L135 176 A62 62 0 1 0 165 176 L165 92"/>
+<line x1="126" y1="92" x2="174" y2="92"/>
+<line x1="140" y1="118" x2="152" y2="118"/><line x1="140" y1="136" x2="148" y2="136"/><line x1="140" y1="154" x2="152" y2="154"/>
+<line x1="70" y1="318" x2="230" y2="318"/>
+</g>
+<g filter="url(#r)" fill="none" stroke="#d6c8a9" stroke-width="2">
+<circle cx="152" cy="74" r="5"/><circle cx="160" cy="54" r="7"/><circle cx="148" cy="30" r="9" stroke="#f37021"/>
+</g>
+<g filter="url(#r)" fill="#121110" opacity=".55"><circle cx="128" cy="262" r="5"/><circle cx="168" cy="276" r="4"/><circle cx="150" cy="250" r="3"/></g>
+<rect width="300" height="400" filter="url(#g)"/>
+</svg>

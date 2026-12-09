@@ -196,6 +196,11 @@ def update_data(r):
             year["pace"] = pace(tot / year["km"])
         cut = (today - dt.timedelta(days=56)).isoformat()
         R["runDates"] = sorted({d for d in R.get("runDates", []) + [date] if d >= cut})
+    days = R.setdefault("days", {})
+    if not any(x["date"] == date and abs(x["km"] - km) < 0.05 for x in R["runs"][1:]) or date not in days:
+        days[date] = round(days.get(date, 0) + km, 2)
+    cut90 = (dt.date.fromisoformat(date) - dt.timedelta(days=100)).isoformat()
+    R["days"] = dict(sorted((k, v) for k, v in days.items() if k >= cut90))
     R["updated"] = date
     DATA.write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding="utf-8")
 
