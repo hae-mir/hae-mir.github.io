@@ -2,6 +2,9 @@
 
 글을 추가하거나 고치면 GitHub Actions가 사이트를 다시 만들어 1~2분 뒤 반영합니다.
 
+## 템플릿
+`templates/` 폴더에 카테고리별 틀이 있습니다(running·invest·study·life). 파일 내용을 복사해 `content/posts/<카테고리>/날짜-제목.md`로 새 파일을 만들고 고쳐 쓰면 됩니다.
+
 ## 새 글 쓰기
 1. `content/posts/<카테고리>/` 폴더에 `날짜-제목.md` 파일을 만듭니다. 예: `content/posts/life/2026-12-10-first-post.md`
    - 카테고리 폴더: `running`(러닝 일지) · `invest`(인사이트) · `study`(연구·공부) · `life`(일상)

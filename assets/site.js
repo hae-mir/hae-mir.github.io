@@ -155,34 +155,41 @@
     try { m = await load("data/market.json"); } catch (e) { fail($("#mkt-root"), e); return; }
     try { ins = await load("data/insights.json"); } catch (e) { ins = { posts: [] }; }
 
+    const last = (f) => { for (let i = m.days.length - 1; i >= 0; i--) if (f(m.days[i])) return m.days[i]; return null; };
+    const dk = last((x) => x.kr && x.kr.kospi && x.kr.kospi.close != null);
+    const du = last((x) => x.us && x.us.sp500 && x.us.sp500.close != null);
+    const dfx = last((x) => x.fx && x.fx.usdkrw && x.fx.usdkrw.close != null);
+    const dfg = last((x) => x.fg && x.fg.value != null);
     const d = m.days[m.days.length - 1];
-    $("#mkt-updated").textContent = `${dot(d.date)} 기준 · 미국 지수는 전날 밤 마감`;
-
-    $("#mkt-cards").innerHTML = `
-      <div class="stat"><div class="label">코스피 · ${md(d.kr.session)}</div><div class="value">${num(d.kr.kospi.close)}</div><div class="note">${change(d.kr.kospi)}</div></div>
-      <div class="stat"><div class="label">코스닥 · ${md(d.kr.session)}</div><div class="value">${num(d.kr.kosdaq.close)}</div><div class="note">${change(d.kr.kosdaq)}</div></div>
-      <div class="stat"><div class="label">S&amp;P 500 · ${md(d.us.session)}</div><div class="value">${num(d.us.sp500.close)}</div><div class="note">${change(d.us.sp500)}</div></div>
-      <div class="stat"><div class="label">나스닥 · ${md(d.us.session)}</div><div class="value">${num(d.us.nasdaq.close)}</div><div class="note">${change(d.us.nasdaq)}</div></div>
-      <div class="stat"><div class="label">원/달러 · ${md(d.fx.session)}</div><div class="value">${num(d.fx.usdkrw.close, 1)}</div><div class="note">${change(d.fx.usdkrw, 1)}</div></div>`;
+    $("#mkt-updated").textContent = `${dot(m.updated)} 기준 · 미국 지수는 정규장 마감, 코스피는 장 마감`;
+    const card = (label, day, o, digits = 2) => day
+      ? `<div class="stat"><div class="label">${label} · ${md(day.session || day.date)}</div><div class="value">${num(o.close, digits)}</div><div class="note">${change(o, digits)}</div></div>`
+      : `<div class="stat"><div class="label">${label}</div><div class="value">–</div></div>`;
+    $("#mkt-cards").innerHTML =
+      card("코스피", dk && { session: dk.kr.session }, dk && dk.kr.kospi) +
+      card("코스닥", dk && { session: dk.kr.session }, dk && dk.kr.kosdaq) +
+      card("S&amp;P 500", du && { session: du.us.session }, du && du.us.sp500) +
+      card("나스닥", du && { session: du.us.session }, du && du.us.nasdaq) +
+      card("원/달러", dfx && { session: dfx.fx.session }, dfx && dfx.fx.usdkrw, 1);
 
     const memo = $("#mkt-memo");
     memo.textContent = d.note || "";
     memo.hidden = !d.note;
 
-    const fg = d.fg.value;
+    const fg = dfg ? dfg.fg.value : null;
     $("#fg-gauge").innerHTML = `
       <div class="gauge"><div class="num">${fg ?? "–"}</div>
         <div style="flex:1"><div class="bar"><div class="pin" style="left:${fg ?? 50}%"></div></div>
         <div class="gauge-scale"><span>0 극단적 공포</span><span>50</span><span>극단적 탐욕 100</span></div></div></div>
-      <p class="note">${fgLabel(fg)} · CNN Fear &amp; Greed · ${md(d.fg.session)}</p>`;
+      <p class="note">${fgLabel(fg)} · CNN Fear &amp; Greed · ${dfg ? md(dfg.fg.session) : ""}</p>`;
     $("#fg-chart").innerHTML = m.fgHistory.length > 1
       ? lineChart(m.fgHistory, { width: $("#fg-chart").clientWidth - 40 })
       : `<div class="empty">기록이 쌓이면 추이 그래프가 그려집니다.</div>`;
 
     $("#mkt-history").innerHTML = m.days.slice().reverse().map((x) => `
-      <tr><td>${dot(x.date)}</td><td class="num">${num(x.kr.kospi.close)}<br>${pctOnly(x.kr.kospi)}</td>
-      <td class="num">${num(x.us.sp500.close)}<br>${pctOnly(x.us.sp500)}</td>
-      <td class="num">${num(x.fx.usdkrw.close, 1)}</td><td class="num">${x.fg.value ?? "–"}</td></tr>`).join("");
+      <tr><td>${dot(x.date)}</td><td class="num">${num(x.kr?.kospi?.close)}<br>${pctOnly(x.kr?.kospi)}</td>
+      <td class="num">${num(x.us?.sp500?.close)}<br>${pctOnly(x.us?.sp500)}</td>
+      <td class="num">${num(x.fx?.usdkrw?.close, 1)}</td><td class="num">${x.fg?.value ?? "–"}</td></tr>`).join("");
 
     const posts = (ins.posts || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     if ($("#insights")) $("#insights").innerHTML = posts.length
