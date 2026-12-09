@@ -1,6 +1,7 @@
 """러닝 한 번을 러닝 일지 글로 만들고 data/running.json을 갱신한다.
 
-사용: python tools/add_run.py run.json
+사용: python tools/add_run.py run.json              (일지 글 + 데이터)
+      python tools/add_run.py run.json --data-only  (데이터만: 러닝 페이지 통계·달력·분석 칸)
 
 run.json 형식(예약 작업이 COROS 데이터로 채운다):
 {
@@ -225,7 +226,14 @@ def update_data(r):
 
 
 if __name__ == "__main__":
+    # python tools/add_run.py run.json              → 일지 글 작성 + 데이터 갱신
+    # python tools/add_run.py run.json --data-only  → 글은 쓰지 않고 데이터(통계·달력·분석 log)만 갱신
+    #   run.json에 date, distance_km, time_s, avg_hr만 있어도 된다. 이미 있는 러닝은 중복 없이 건너뛴다.
     r = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    p = write_post(r)
-    update_data(r)
-    print("작성:", p.relative_to(ROOT))
+    if "--data-only" in sys.argv[2:]:
+        update_data(r)
+        print("데이터만 갱신:", r["date"], r["distance_km"], "km")
+    else:
+        p = write_post(r)
+        update_data(r)
+        print("작성:", p.relative_to(ROOT))
