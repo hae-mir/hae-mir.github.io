@@ -120,7 +120,16 @@ def layout(title, body, active, root="", data_page="", desc=""):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<meta name="description" content="{esc(desc or '유기 반도체 박막 연구, 러닝 기록, 투자일기')}">
+<meta name="description" content="{esc(desc or '달리고, 읽고, 기록합니다. 러닝 기록과 투자일기, 연구와 일상.')}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HAECHAN JEONG">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(desc or '달리고, 읽고, 기록합니다. 러닝 기록과 투자일기, 연구와 일상.')}">
+<meta property="og:image" content="https://hae-mir.github.io/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
 {FAVICON}
 <link rel="stylesheet" href="{root}assets/style.css?v={ASSET_V}">
 <meta name="theme-color" content="#0e0d0c">
