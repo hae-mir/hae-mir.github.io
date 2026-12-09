@@ -196,6 +196,12 @@ def update_data(r):
             year["pace"] = pace(tot / year["km"])
         cut = (today - dt.timedelta(days=56)).isoformat()
         R["runDates"] = sorted({d for d in R.get("runDates", []) + [date] if d >= cut})
+    # 러닝 분석 칸용 기록: 러닝마다 날짜·거리·시간·평균 심박 (위치는 넣지 않음)
+    log = R.setdefault("log", [])
+    if not any(x["date"] == date and abs(x["km"] - km) < 0.05 and abs(x["s"] - sec) < 60 for x in log):
+        log.append({"date": date, "km": km, "s": sec, "hr": r.get("avg_hr")})
+    cut120 = (dt.date.fromisoformat(date) - dt.timedelta(days=120)).isoformat()
+    R["log"] = sorted((x for x in log if x["date"] >= cut120), key=lambda x: x["date"])
     days = R.setdefault("days", {})
     if not any(x["date"] == date and abs(x["km"] - km) < 0.05 for x in R["runs"][1:]) or date not in days:
         days[date] = round(days.get(date, 0) + km, 2)

@@ -94,6 +94,89 @@
     return `<small class="${cls}">${o.pct > 0 ? "+" : ""}${num(o.pct, 2)}%</small>`;
   }
 
+  // ---------- 러닝 분석 (data.log: 러닝마다 date·km·s·hr) ----------
+  function analysis(data) {
+    const DAY = 86400000;
+    const toD = (iso) => new Date(iso + "T00:00:00");
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const add = (d, n) => new Date(d.getTime() + n * DAY);
+    const pc = (s) => `${Math.floor(s / 60)}'${String(Math.round(s % 60)).padStart(2, "0")}"`;
+    const md2 = (d) => `${d.getMonth() + 1}.${d.getDate()}`;
+    const goal = data.goal.perWeek;
+    const log = data.log.filter((r) => r.km >= 1);
+    const end = toD(data.updated);
+
+    // 최근 28일 vs 그 전 28일
+    const win = (from, to) => {
+      const rs = log.filter((r) => r.date >= iso(from) && r.date <= iso(to));
+      const km = rs.reduce((a, r) => a + r.km, 0);
+      const pr = rs.filter((r) => r.km >= 3);
+      const pkm = pr.reduce((a, r) => a + r.km, 0);
+      return { km: km / 4, days: new Set(rs.map((r) => r.date)).size / 4, pace: pkm ? pr.reduce((a, r) => a + r.s, 0) / pkm : null };
+    };
+    const now = win(add(end, -27), end), prev = win(add(end, -55), add(end, -28));
+
+    // 주(월~일) 단위 막대: 이번 주 포함 9주
+    const mon = add(end, -((end.getDay() + 6) % 7));
+    const weeks = [];
+    for (let i = 8; i >= 0; i--) {
+      const a = add(mon, -7 * i), b = add(a, 6);
+      const rs = log.filter((r) => r.date >= iso(a) && r.date <= iso(b));
+      const thu = add(a, 3);
+      weeks.push({ km: rs.reduce((x, r) => x + r.km, 0), n: new Set(rs.map((r) => r.date)).size, m: thu.getMonth() + 1, w: Math.ceil(thu.getDate() / 7), cur: i === 0 });
+    }
+    const full = weeks.filter((w) => !w.cur), ok = full.filter((w) => w.n >= goal).length;
+
+    const kmChg = prev.km ? (now.km - prev.km) / prev.km * 100 : 0;
+    const head = now.days >= goal
+      ? (kmChg <= -10 ? "거리는 줄었는데 <em>주 3회는 지키는 중</em>" : kmChg >= 10 ? "거리도 늘고 <em>주 3회도 지키는 중</em>" : "거리는 비슷하게, <em>주 3회는 지키는 중</em>")
+      : (kmChg >= 10 ? "거리는 늘었는데 <em>주 3회는 못 채움</em>" : "최근 4주는 <em>주 3회를 못 채움</em>");
+    const chip = (good, txt) => `<span class="ana-chip${good ? " good" : ""}">${txt}</span>`;
+    const dKm = Math.round(Math.abs(kmChg));
+    const dPace = now.pace && prev.pace ? Math.round(prev.pace - now.pace) : null;
+    const max = Math.max(...weeks.map((w) => w.km), 10) * 1.1;
+    let lastM = 0;
+    $("#ana-week").innerHTML = `
+      <p class="ana-head">${head}</p>
+      <p class="ana-period">최근 4주(${md2(add(end, -27))}–${md2(end)})를 그 전 4주와 비교</p>
+      <div class="ana-cards">
+        <div class="ana-card"><div class="k">일주일 거리</div><div class="v">${now.km.toFixed(1)}<small>km</small></div>${chip(kmChg > 0, kmChg >= 0 ? `▲ ${dKm}% 늘음` : `▼ ${dKm}% 줄음`)}<span class="was">전 4주 ${prev.km.toFixed(1)}km</span></div>
+        <div class="ana-card"><div class="k">일주일 러닝</div><div class="v">${now.days.toFixed(1)}<small>회</small></div>${now.days >= goal ? chip(true, `▲ 목표 ${goal}회 넘김`) : chip(false, `▼ 목표까지 ${(goal - now.days).toFixed(1)}회`)}<span class="was">전 4주 ${prev.days.toFixed(1)}회</span></div>
+        <div class="ana-card"><div class="k">평균 페이스</div><div class="v">${now.pace ? pc(now.pace) : "–"}</div>${dPace == null ? "" : dPace >= 0 ? chip(true, `▲ ${dPace}초 빨라짐`) : chip(false, `▼ ${-dPace}초 느려짐`)}<span class="was">전 4주 ${prev.pace ? pc(prev.pace) : "–"} · 3km 이상만</span></div>
+        <div class="ana-card"><div class="k">${full.length}주 중 주 ${goal}회 달성</div><div class="v">${ok}<small>/${full.length}주</small></div>${ok === full.length ? chip(true, "▲ 한 주도 안 빠짐") : chip(false, `${full.length - ok}주 못 채움`)}<span class="was">주황 막대가 달성한 주</span></div>
+      </div>
+      <p class="ana-sub">주마다 달린 거리</p>
+      <p class="ana-desc">막대 위 숫자는 그 주에 달린 날 수 · 한 주는 월~일</p>
+      <div class="ana-weeks" style="--n:${weeks.length}">${weeks.map((w) => `<div class="ana-wk${w.n >= goal ? " ok" : ""}"><span class="n">${w.n}회${w.cur ? "…" : ""}</span><div class="b" style="height:${w.km / max * 82}%"></div><span class="km">${w.km.toFixed(1)}km</span></div>`).join("")}</div>
+      <div class="ana-wlab" style="--n:${weeks.length}">${weeks.map((w) => { const f = w.m !== lastM; lastM = w.m; return `<span><b>${w.w}주</b><small${f ? ' class="m1"' : ""}>${w.m}월</small></span>`; }).join("")}</div>
+      <p class="ana-key"><span><i style="background:var(--accent)"></i>주 ${goal}회 이상 달린 주</span><span><i style="background:#3a342e"></i>${goal}회 못 채운 주</span></p>`;
+
+    // 같은 심박(160대)·비슷한 거리(4~6km) 러닝의 1km 평균 시간, 최근 3개월
+    const months = [2, 1, 0].map((k) => { const d = new Date(end.getFullYear(), end.getMonth() - k, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; });
+    const rows = months.map(({ y, m }) => {
+      const key = `${y}-${String(m).padStart(2, "0")}`;
+      const rs = log.filter((r) => r.date.startsWith(key) && r.hr >= 160 && r.hr <= 169 && r.km >= 4 && r.km <= 6);
+      const km = rs.reduce((a, r) => a + r.km, 0);
+      return { m, n: rs.length, dates: rs.map((r) => `${+r.date.slice(5, 7)}.${+r.date.slice(8)}`), pace: km ? Math.round(rs.reduce((a, r) => a + r.s, 0) / km) : null };
+    });
+    const has = rows.filter((r) => r.pace);
+    const first = has[0], last = rows[rows.length - 1];
+    let fhead = "같은 심박으로 뛴 기록이 아직 적음", diff = "";
+    if (first && last.pace && first !== last) {
+      const d = first.pace - last.pace, a = Math.abs(d);
+      const t = a >= 60 ? `${Math.floor(a / 60)}분${a % 60 ? ` ${a % 60}초` : ""}` : `${a}초`;
+      fhead = d > 0 ? `같은 힘으로 뛰어도 <em>${first.m}월보다 ${t} 빨라짐</em>` : d < 0 ? `같은 심박에서 <em>${first.m}월보다 ${t} 느려짐</em>` : `같은 심박에서 <em>${first.m}월과 비슷한 페이스</em>`;
+      diff = `<div class="ana-diff"><b>${d > 0 ? "−" : d < 0 ? "+" : "±"}${pc(a)}</b><span>${first.m}월 ${pc(first.pace)} → ${last.m}월 ${pc(last.pace)} (1km당)</span></div>`;
+    }
+    const w = (s) => Math.max(4, Math.min(100, (420 - s) / 120 * 100)); // 7'00"=0, 5'00"=100
+    const memo = last.n && last.n <= 3 ? `<p class="ana-memo">${last.m}월은 아직 ${last.n}번뿐이라 표본이 적음.</p>` : "";
+    $("#ana-fit").innerHTML = `
+      <p class="ana-head">${fhead}</p>
+      <p class="ana-period">심박 160대로 달린 5km 안팎(4~6km) 러닝만 모아서 1km 평균 시간 비교</p>
+      <div class="ana-rows">${rows.map((r, i) => `<div class="ana-row${i === rows.length - 1 ? " now" : ""}"><span class="m">${r.m}월</span><div class="tr">${r.pace ? `<div class="fill" style="width:${w(r.pace)}%"></div>` : ""}</div><span class="t">${r.pace ? pc(r.pace) : "–"}</span><span class="c">${r.n ? `${r.n}번 · ${r.dates.join(", ")}` : "해당 러닝 없음"}</span></div>`).join("")}</div>
+      ${diff}${memo}`;
+  }
+
   // ---------- 러닝 ----------
   async function running() {
     let data;
@@ -119,6 +202,8 @@
       <div class="stat"><div class="label">${+thisMonth.month.slice(5)}월</div><div class="value">${num(thisMonth.km, 1)}km</div></div>
       <div class="stat"><div class="label">올해</div><div class="value">${num(yearKm, 0)}km</div></div>
       <div class="stat"><div class="label">10km 최고</div><div class="value">45:58</div></div>`;
+
+    if (data.log && $("#ana-week")) analysis(data);
 
     $("#run-monthly").innerHTML = barChart(
       data.monthly.map((m) => ({ label: `${+m.month.slice(5)}`, value: Math.round(m.km), partial: m.partial })),
