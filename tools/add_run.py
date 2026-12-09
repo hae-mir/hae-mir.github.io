@@ -201,6 +201,19 @@ def update_data(r):
         days[date] = round(days.get(date, 0) + km, 2)
     cut90 = (dt.date.fromisoformat(date) - dt.timedelta(days=100)).isoformat()
     R["days"] = dict(sorted((k, v) for k, v in days.items() if k >= cut90))
+    # 달력 라벨: COROS Training Focus 영어 그대로. 하루 두 번이면 더 센 쪽
+    rank = ["Recovery", "Base", "Aerobic Endurance", "Tempo", "Threshold", "Anaerobic", "Sprint", "Race"]
+    ko = {"회복": "Recovery", "기초": "Base", "유산소": "Aerobic Endurance", "템포": "Tempo", "역치": "Threshold",
+          "무산소": "Anaerobic", "스프린트": "Sprint", "대회": "Race"}
+    focus = (r.get("focus") or "").strip()
+    focus = ko.get(focus, next((x for x in rank if x.lower() == focus.lower()), focus))
+    if focus.lower().startswith("anaerobic"):
+        focus = "Anaerobic"
+    kind = "Race" if "대회" in (r.get("kind") or "") else focus
+    types = R.setdefault("types", {})
+    if kind in rank and rank.index(kind) >= (rank.index(types[date]) if types.get(date) in rank else -1):
+        types[date] = kind
+    R["types"] = dict(sorted((k, v) for k, v in types.items() if k >= cut90))
     R["updated"] = date
     DATA.write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding="utf-8")
 

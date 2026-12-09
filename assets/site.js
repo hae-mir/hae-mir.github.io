@@ -38,7 +38,7 @@
     items.forEach((it, i) => {
       const cx = padL + iw * i + iw / 2, yy = y(it.value);
       s += `<rect class="bar" x="${cx - bw / 2}" y="${yy}" width="${bw}" height="${H - padB - yy}" rx="3" ${it.partial ? 'opacity="0.55"' : ""}><title>${esc(it.label)} ${it.value}${unit}</title></rect>`;
-      s += `<text class="val" x="${cx}" y="${yy - 6}" text-anchor="middle">${it.value}${unit}</text>`;
+      s += `<text class="val" x="${cx}" y="${yy - 6}" text-anchor="middle">${it.value}<tspan class="u">${unit}</tspan></text>`;
       s += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(it.label)}</text>`;
     });
     return s + "</svg>";
@@ -126,8 +126,8 @@
     );
 
     $("#run-races").innerHTML = data.races.map((r) => `
-      <tr><td>${esc(r.date.length > 4 ? dot(r.date) : r.date)}</td><td>${esc(r.name)}</td><td>${esc(r.dist)}</td>
-      <td class="num"><b>${esc(r.time)}</b></td><td>${esc(r.note || "")}</td></tr>`).join("");
+      <tr><td>${esc(r.date.length > 4 ? dot(r.date) : r.date)}</td><td>${esc(r.name)}${r.note ? `<small class="rnote">${esc(r.note)}</small>` : ""}</td><td>${esc(r.dist)}</td>
+      <td class="num"><b>${esc(r.time)}</b></td></tr>`).join("");
 
     if ($("#run-cal") && data.days) {
       const days = data.days;
@@ -145,7 +145,9 @@
           const d = i - lead + 1, inM = d >= 1 && d <= n, v = inM ? days[key(d)] : 0;
           if (v) { wk++; km += v; runs++; }
           const today = inM && key(d) === data.updated;
-          cells += `<div class="c${inM ? "" : " out"}${v ? " on" : ""}${today ? " today" : ""}">${inM ? `<i>${d}</i>${v ? `<b>${v.toFixed(1)}</b>` : ""}` : ""}</div>`;
+          const ty = inM && v ? (data.types || {})[key(d)] : "", hard = ["Tempo", "Threshold", "Anaerobic", "Sprint", "Race"].includes(ty);
+          const short = { Recovery: "REC", Base: "BASE", "Aerobic Endurance": "AER", Tempo: "TEMPO", Threshold: "THR", Anaerobic: "ANA", Sprint: "SPR", Race: "RACE" }[ty] || ty;
+          cells += `<div class="c${inM ? "" : " out"}${v ? (hard ? " on hard" : " on") : ""}${today ? " today" : ""}">${inM ? `<i>${d}</i>${v ? `<b>${v.toFixed(1)}<small>KM</small></b>${ty ? `<em><span class="full">${ty}</span><span class="short">${short}</span></em>` : ""}` : ""}` : ""}</div>`;
           if (i % 7 === 6) { rows += `<div class="wk">${cells}<div class="c sum">${wk ? wk + "회" : ""}</div></div>`; cells = ""; wk = 0; }
         }
         const prevOk = cur > first, nextOk = cur < last;
@@ -153,7 +155,15 @@
           <div class="cal-head"><button type="button" data-d="-1" ${prevOk ? "" : "disabled"} aria-label="이전 달">‹</button>
           <b>${y}.${String(mo + 1).padStart(2, "0")}</b><span>${runs}회 · ${km.toFixed(1)}km</span>
           <button type="button" data-d="1" ${nextOk ? "" : "disabled"} aria-label="다음 달">›</button></div>
-          <div class="wk dow">${["월","화","수","목","금","토","일"].map((x) => `<div class="c">${x}</div>`).join("")}<div class="c sum">주</div></div>${rows}`;
+          <div class="wk dow">${["월","화","수","목","금","토","일"].map((x) => `<div class="c">${x}</div>`).join("")}<div class="c sum">주</div></div>${rows}
+          <dl class="cal-key">
+            <div><dt><span class="k"></span>RECOVERY<small>REC</small></dt><dd>숨이 편하고 대화가 쉬운 아주 가벼운 강도</dd></div>
+            <div><dt><span class="k"></span>BASE</dt><dd>대화는 되지만 꾸준히 힘이 드는 강도. 몇 시간도 유지 가능</dd></div>
+            <div><dt><span class="k hard"></span>TEMPO</dt><dd>하프·풀코스 페이스 근처. 빠르게 오래 버티는 강도</dd></div>
+            <div><dt><span class="k hard"></span>THRESHOLD<small>THR</small></dt><dd>10K 페이스 근처. 힘들지만 30~60분은 유지되는 강도</dd></div>
+            <div><dt><span class="k hard"></span>RACE</dt><dd>대회</dd></div>
+          </dl>
+          <p class="cal-src">라벨은 COROS가 러닝마다 매기는 Training Focus를 그대로 옮겼습니다. 설명은 COROS 강도 구간 기준입니다.</p>`;
         $("#run-cal").querySelectorAll("button[data-d]").forEach((b) => b.addEventListener("click", () => { cur.setMonth(cur.getMonth() + +b.dataset.d); draw(); }));
       };
       draw();
