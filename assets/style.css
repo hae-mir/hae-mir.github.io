@@ -536,3 +536,15 @@ body.theme-base { --sand: var(--ink); --olive: var(--ink-3); }
 .tick { will-change: transform; -webkit-animation: tick 38s linear infinite; }
 @-webkit-keyframes tick { to { -webkit-transform: translateX(-50%); transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .tick { -webkit-animation: tick 70s linear infinite !important; } }
+
+/* 잠긴 글 */
+.tag.lock { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+.locked { border: 1px solid var(--line); background: var(--surface); padding: clamp(28px, 5vw, 48px); text-align: center; margin: 8px 0 24px; }
+.locked .lk-ico { font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 13px; letter-spacing: .24em; color: var(--accent); margin: 0 0 10px; }
+.locked p { color: var(--ink-2); margin: 0 0 18px; }
+.lk-form { display: flex; gap: 8px; max-width: 360px; margin: 0 auto; }
+.lk-form input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); font-size: 16px; border-radius: 0; }
+.lk-form input:focus { outline: none; border-color: var(--accent); }
+.lk-form button { height: 46px; padding: 0 20px; background: var(--accent); color: #0d0c0b; border: 0; font-weight: 700; font-size: 15px; cursor: pointer; border-radius: 0; }
+.lk-form button:disabled { opacity: .6; }
+.locked .lk-err { color: var(--accent); margin: 12px 0 0; font-size: 14px; }

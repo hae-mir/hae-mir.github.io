@@ -47,6 +47,19 @@ def dot(d):
 
 
 # ---------- 글 읽기 ----------
+def git_updated(f):
+    """파일이 마지막으로 커밋된 날짜(한국 시간). git 기록이 없으면 None."""
+    import subprocess, datetime as _dt
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%cI", "--", str(f)], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+        if not out:
+            return None
+        kst = _dt.timezone(_dt.timedelta(hours=9))
+        return _dt.datetime.fromisoformat(out).astimezone(kst).date().isoformat()
+    except Exception:
+        return None
+
+
 def load_posts():
     posts = []
     for f in sorted((ROOT / "content" / "posts").glob("*/*.md")):
@@ -67,6 +80,15 @@ def load_posts():
         slug = f"{cat}-{f.stem}"
         md = markdown.Markdown(extensions=["extra", "sane_lists", "attr_list"])
         body_html = md.convert(body)
+        lock = meta.get("lock")
+        if lock:
+            body_html = (f'<div class="locked" data-salt="{lock["salt"]}" data-iv="{lock["iv"]}" data-iter="{lock.get("iter", 310000)}" '
+                         f'data-ct="{lock["data"]}"><p class="lk-ico">LOCKED</p><p>비밀번호를 아는 사람만 읽을 수 있는 글입니다.</p>'
+                         '<form class="lk-form"><input type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">'
+                         '<button type="submit">열기</button></form><p class="lk-err" hidden>비밀번호가 맞지 않습니다.</p></div>')
+            meta.setdefault("summary", "비밀번호가 필요한 글입니다.")
+            if meta.get("hide_title"):
+                meta["title"] = "잠긴 글"
         summary = meta.get("summary")
         if not summary:
             first = re.search(r"<p>(.*?)</p>", body_html, re.S)
@@ -77,7 +99,8 @@ def load_posts():
             "cat": cat, "slug": slug, "date": date, "title": meta.get("title") or f.stem,
             "tags": meta.get("tags") or [], "cover": meta.get("cover"), "summary": summary,
             "note": meta.get("note"), "html": body_html, "pin": bool(meta.get("pin")),
-            "feel": meta.get("feel"), "auto": bool(meta.get("auto")),
+            "feel": meta.get("feel"), "auto": bool(meta.get("auto")), "lock": bool(lock),
+            "updated": str(meta.get("updated") or git_updated(f) or "")[:10],
         })
     posts.sort(key=lambda p: p["date"], reverse=True)
     return posts
@@ -159,10 +182,33 @@ def layout(title, body, active, root="", data_page="", desc=""):
 """
 
 
+UNLOCK_JS = """<script>
+(() => {
+  const box = document.querySelector(".locked"); if (!box) return;
+  const b = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const form = box.querySelector("form"), err = box.querySelector(".lk-err");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); err.hidden = true;
+    const btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "여는 중";
+    try {
+      const pw = new TextEncoder().encode(form.querySelector("input").value);
+      const base = await crypto.subtle.importKey("raw", pw, "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b(box.dataset.salt), iterations: +box.dataset.iter, hash: "SHA-256" },
+        base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const out = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b(box.dataset.iv) }, key, b(box.dataset.ct));
+      box.outerHTML = new TextDecoder().decode(out);
+    } catch (_) { err.hidden = false; btn.disabled = false; btn.textContent = "열기"; }
+  });
+})();
+</script>"""
+
+
 def post_card(p, root):
     tags = "".join(f'<span class="tag">{esc(t)}</span>' for t in p["tags"])
     if p.get("pin"):
         tags = '<span class="tag pin">고정</span>' + tags
+    if p.get("lock"):
+        tags = '<span class="tag lock">잠금</span>' + tags
     cover = (f'<img class="thumb" src="{root}{esc(p["cover"])}" alt="" loading="lazy">' if p.get("cover") else "")
     return (f'<article class="post{" has-thumb" if cover else ""}">{cover}<div>'
             f'<div class="date">{dot(p["date"])} · {CAT[p["cat"]]["label"]} {tags}</div>'
@@ -256,9 +302,12 @@ def build():
         disclaimer = ('<p class="disclaimer">개인 기록이며 투자 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</p>'
                       if p["cat"] == "invest" else "")
         body = (f'<article class="article"><header class="hero">'
-                f'<p class="meta"><a href="{root}{c["file"]}#posts">{c["label"]}</a> · {dot(p["date"])} {tags}</p>'
+                f'<p class="meta"><a href="{root}{c["file"]}#posts">{c["label"]}</a> · 작성 {dot(p["date"])}'
+                + (f' · 수정 {dot(p["updated"])}' if p.get("updated") and p["updated"] > p["date"] else "")
+                + f' {tags}</p>'
                 f'<h1>{esc(p["title"])}</h1></header>{note}'
-                f'<div class="prose">{fix_paths(p["html"], root)}</div>{feel}{auto}{disclaimer}{nav}</article>')
+                f'<div class="prose">{p["html"] if p.get("lock") else fix_paths(p["html"], root)}</div>{feel}{auto}{disclaimer}{nav}</article>'
+                + (UNLOCK_JS if p.get("lock") else ""))
         (OUT / "posts" / f'{p["slug"]}.html').write_text(
             layout(f'{p["title"]} · {SITE_TITLE}', body, p["cat"], root, desc=p["summary"]), encoding="utf-8")
 
