@@ -103,13 +103,17 @@ def fix_paths(h, root):
 
 
 # ---------- 레이아웃 ----------
+import hashlib as _h
+ASSET_V = _h.md5(open("assets/style.css","rb").read() + open("assets/site.js","rb").read()).hexdigest()[:8]
+
+
 def layout(title, body, active, root="", data_page="", desc=""):
     nav = "".join(
         f'<li><a href="{root}{c["file"]}"{" aria-current=\"page\"" if c["key"] == active else ""}>{c["label"]}</a></li>'
         for c in CATEGORIES)
     dp = f' data-page="{data_page}"' if data_page else ""
     dp += ' class="theme-base"'
-    script = f'<script src="{root}assets/site.js"></script>' if data_page else ""
+    script = f'<script src="{root}assets/site.js?v={ASSET_V}"></script>' if data_page else ""
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -118,7 +122,7 @@ def layout(title, body, active, root="", data_page="", desc=""):
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc or '유기 반도체 박막 연구, 러닝 기록, 투자일기')}">
 {FAVICON}
-<link rel="stylesheet" href="{root}assets/style.css">
+<link rel="stylesheet" href="{root}assets/style.css?v={ASSET_V}">
 <meta name="theme-color" content="#0e0d0c">
 </head>
 <body{dp}>

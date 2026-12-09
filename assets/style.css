@@ -533,3 +533,6 @@ body.theme-base { --sand: var(--ink); --olive: var(--ink-3); }
   .prose > p, .prose > ul, .prose > ol, .prose > blockquote, .prose > h2, .prose > h3 { max-width: 760px; }
 }
 @media (min-width: 1680px) { .wrap { max-width: 1400px; } }
+.tick { will-change: transform; -webkit-animation: tick 38s linear infinite; }
+@-webkit-keyframes tick { to { -webkit-transform: translateX(-50%); transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tick { -webkit-animation: tick 70s linear infinite !important; } }
