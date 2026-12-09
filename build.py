@@ -11,6 +11,7 @@ import math
 import re
 import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 import markdown
 import yaml
@@ -33,9 +34,13 @@ CATEGORIES = [
 CAT = {c["key"]: c for c in CATEGORIES}
 DATA_PAGES = {"running": "running", "invest": "invest"}  # body data-page 값
 
-FAVICON = ('<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E'
-           '%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232f5d8a%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2256%22 '
-           'text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22%3E%ED%95%B4%3C/text%3E%3C/svg%3E">')
+# 사이트 아이콘: 검정 바탕에 흰 H, 오른쪽 아래 주황 점
+FAVICON_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+               '<rect width="100" height="100" rx="18" fill="#0d0c0b"/>'
+               '<text x="42" y="74" font-size="68" text-anchor="middle" fill="#f3eee7" '
+               'font-family="Montserrat,Arial,sans-serif" font-weight="800">H</text>'
+               '<circle cx="80" cy="69" r="8" fill="#f37021"/></svg>')
+FAVICON = f'<link rel="icon" href="data:image/svg+xml,{quote(FAVICON_SVG)}">'
 
 
 def esc(s):
@@ -284,7 +289,11 @@ def build():
                 sec = posts_section(c, cposts, page, "")
                 body = body.replace("<!--POSTS-->", sec) if "<!--POSTS-->" in body else body + sec
             fname = c["file"] if page == 1 else f'{c["key"]}-page-{page}.html'
-            title = f'{SITE_TITLE} · {c["label"]}' + (f" {page}쪽" if page > 1 else "")
+            # 탭 이름: 첫 화면은 이름만, 나머지는 페이지 이름을 앞에
+            if c["key"] == "about" and page == 1:
+                title = SITE_TITLE
+            else:
+                title = f'{c["label"]}' + (f" {page}쪽" if page > 1 else "") + f" · {SITE_TITLE}"
             data_page = DATA_PAGES.get(c["key"], "") if page == 1 else ""
             (OUT / fname).write_text(layout(title, body, c["key"], "", data_page), encoding="utf-8")
 
