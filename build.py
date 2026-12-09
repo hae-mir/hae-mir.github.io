@@ -203,6 +203,14 @@ UNLOCK_JS = """<script>
 </script>"""
 
 
+def title_html(t):
+    """제목이 두 줄이면 첫 줄은 큰 제목, 둘째 줄은 작은 부제로 쓴다."""
+    if "\n" not in t:
+        return esc(t)
+    main, sub = t.split("\n", 1)
+    return f'{esc(main)}<span class="subtitle">{esc(sub)}</span>'
+
+
 def post_card(p, root):
     tags = "".join(f'<span class="tag">{esc(t)}</span>' for t in p["tags"])
     if p.get("pin"):
@@ -305,11 +313,11 @@ def build():
                 f'<p class="meta"><a href="{root}{c["file"]}#posts">{c["label"]}</a> · 작성 {dot(p["date"])}'
                 + (f' · 수정 {dot(p["updated"])}' if p.get("updated") and p["updated"] > p["date"] else "")
                 + f' {tags}</p>'
-                f'<h1>{esc(p["title"])}</h1></header>{note}'
+                f'<h1>{title_html(p["title"])}</h1></header>{note}'
                 f'<div class="prose">{p["html"] if p.get("lock") else fix_paths(p["html"], root)}</div>{feel}{auto}{disclaimer}{nav}</article>'
                 + (UNLOCK_JS if p.get("lock") else ""))
         (OUT / "posts" / f'{p["slug"]}.html').write_text(
-            layout(f'{p["title"]} · {SITE_TITLE}', body, p["cat"], root, desc=p["summary"]), encoding="utf-8")
+            layout(f'{p["title"].replace(chr(10), " ")} · {SITE_TITLE}', body, p["cat"], root, desc=p["summary"]), encoding="utf-8")
 
     print(f"완료: 글 {len(posts)}편 → {OUT}")
 
