@@ -38,3 +38,7 @@ GitHub에서 파일을 열고 연필 아이콘 → 수정 → Commit changes.
 
 ## 로컬 미리보기
 `pip install markdown pyyaml` 후 `python build.py`, `_site` 폴더에서 `python -m http.server`.
+
+## 러닝 일지 자동 작성
+`tools/add_run.py run.json`이 COROS 데이터(JSON)로 러닝 글을 만들고 `data/running.json`을 갱신합니다. 매일 밤 예약 작업이 실행합니다. 같은 날짜 글이 이미 있으면(사진으로 직접 만든 글 등) 건너뜁니다.
+느낌은 글 머리말에 `feel: 내용`을 넣으면 "느낌" 상자로 보입니다.
