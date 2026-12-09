@@ -1,0 +1,40 @@
+# 정해찬 홈페이지
+
+글을 추가하거나 고치면 GitHub Actions가 사이트를 다시 만들어 1~2분 뒤 반영합니다.
+
+## 새 글 쓰기
+1. `content/posts/<카테고리>/` 폴더에 `날짜-제목.md` 파일을 만듭니다. 예: `content/posts/life/2026-12-10-first-post.md`
+   - 카테고리 폴더: `running`(러닝 일지) · `invest`(인사이트) · `study`(연구·공부) · `life`(일상)
+2. 파일 맨 위에 아래 머리말을 넣고 그 아래에 본문을 씁니다.
+
+```
+---
+title: 글 제목
+tags: [태그1, 태그2]
+cover: images/폴더/사진.jpg   # 목록에 보일 사진(없으면 이 줄 삭제)
+---
+
+본문은 마크다운으로 씁니다.
+
+## 소제목
+
+![사진 설명](images/폴더/사진.jpg)
+```
+
+- 사진은 `content/images/` 아래에 올리고 `images/...`로 적습니다.
+- 사진만 한 줄에 여러 장 나란히 적으면 자동으로 갤러리(2~3열)가 됩니다.
+- 잠시 숨기려면 머리말에 `draft: true`를 넣습니다.
+- 한 카테고리에 글이 10편을 넘으면 자동으로 쪽이 나뉩니다(`build.py`의 `PER_PAGE`).
+
+## 글 고치기
+GitHub에서 파일을 열고 연필 아이콘 → 수정 → Commit changes.
+
+## 카테고리 추가
+`build.py`의 `CATEGORIES` 목록에 한 줄 추가하고 `content/posts/<key>/` 폴더를 만듭니다.
+
+## 데이터
+- `data/running.json` 러닝 기록(월간·연도별·대회·최근 러닝)
+- `data/market.json` 시장 숫자와 공포탐욕지수. 그날 한 줄 생각을 남기고 싶으면 해당 날짜의 `note`에 적으면 시장 기록 아래에 보입니다(비워 두면 숨김).
+
+## 로컬 미리보기
+`pip install markdown pyyaml` 후 `python build.py`, `_site` 폴더에서 `python -m http.server`.

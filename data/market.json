@@ -1,0 +1,57 @@
+{
+  "updated": "2026-12-09",
+  "days": [
+    {
+      "date": "2026-12-09",
+      "kr": {
+        "session": "2026-12-09",
+        "kospi": {
+          "close": 5260.88,
+          "chg": -67.53,
+          "pct": -1.27
+        },
+        "kosdaq": {
+          "close": 724.63,
+          "chg": null,
+          "pct": -0.67
+        }
+      },
+      "us": {
+        "session": "2026-12-08",
+        "sp500": {
+          "close": 7257.08,
+          "chg": 34.54,
+          "pct": 0.48
+        },
+        "nasdaq": {
+          "close": 24026.1,
+          "chg": 200.07,
+          "pct": 0.84
+        }
+      },
+      "fx": {
+        "session": "2026-12-08",
+        "usdkrw": {
+          "close": 1320.2,
+          "chg": null,
+          "pct": null
+        }
+      },
+      "fg": {
+        "session": "2026-12-07",
+        "value": 32
+      },
+      "note": ""
+    }
+  ],
+  "fgHistory": [
+    {
+      "date": "2026-12-04",
+      "value": 34
+    },
+    {
+      "date": "2026-12-07",
+      "value": 32
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+// 공용 스크립트: 데이터 JSON을 읽어 각 페이지를 채움
+(function () {
+  "use strict";
+
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (v, d = 2) => (v == null ? "–" : Number(v).toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const dot = (iso) => (iso && iso.length >= 10 ? iso.slice(0, 10).replace(/-/g, ".") : iso || "");
+  const md = (iso) => { const [, m, d] = iso.split("-"); return `${+m}/${+d}`; };
+
+  async function load(path) {
+    const res = await fetch(path, { cache: "no-cache" });
+    if (!res.ok) throw new Error(path + " " + res.status);
+    return res.json();
+  }
+
+  function fail(el, err) {
+    if (!el) return;
+    el.innerHTML = `<div class="empty">데이터를 불러오지 못했습니다. 파일을 직접 열었다면 로컬 서버나 GitHub Pages 주소로 열어 주세요. (${esc(err.message)})</div>`;
+  }
+
+  // 막대 차트 (SVG)
+  function barChart(items, { unit = "", height = 200, width = 640 } = {}) {
+    const W = Math.max(300, width), H = height, padL = 36, padB = 28, padT = 22, padR = 8;
+    const max = Math.max(...items.map((i) => i.value), 1);
+    const step = Math.pow(10, Math.floor(Math.log10(max)));
+    const half = step / 2;
+    const top = Math.ceil(max / half) * half;
+    const iw = (W - padL - padR) / items.length;
+    const bw = Math.min(56, iw * 0.55);
+    const y = (v) => padT + (H - padT - padB) * (1 - v / top);
+    let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+    for (let k = 0; k <= 2; k++) {
+      const v = (top / 2) * k, yy = y(v);
+      s += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}"/>`;
+      s += `<text x="${padL - 6}" y="${yy + 4}" text-anchor="end">${v}</text>`;
+    }
+    items.forEach((it, i) => {
+      const cx = padL + iw * i + iw / 2, yy = y(it.value);
+      s += `<rect class="bar" x="${cx - bw / 2}" y="${yy}" width="${bw}" height="${H - padB - yy}" rx="3" ${it.partial ? 'opacity="0.55"' : ""}><title>${esc(it.label)} ${it.value}${unit}</title></rect>`;
+      s += `<text class="val" x="${cx}" y="${yy - 6}" text-anchor="middle">${it.value}${unit}</text>`;
+      s += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${esc(it.label)}</text>`;
+    });
+    return s + "</svg>";
+  }
+
+  // 꺾은선 차트 (공포탐욕 추이, 0~100 고정)
+  function lineChart(points, { height = 180, width = 640 } = {}) {
+    const W = Math.max(300, width), H = height, padL = 36, padB = 28, padT = 16, padR = 16;
+    const n = points.length;
+    const x = (i) => padL + (n === 1 ? (W - padL - padR) / 2 : ((W - padL - padR) * i) / (n - 1));
+    const y = (v) => padT + (H - padT - padB) * (1 - v / 100);
+    let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+    [0, 25, 50, 75, 100].forEach((v) => {
+      s += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
+      s += `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    });
+    if (n > 1) {
+      const d = points.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.value)}`).join(" ");
+      s += `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+    }
+    const every = Math.max(1, Math.ceil(n / 8));
+    points.forEach((p, i) => {
+      s += `<circle cx="${x(i)}" cy="${y(p.value)}" r="3.5" fill="var(--accent)"><title>${dot(p.date)} ${p.value}</title></circle>`;
+      if (i % every === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${md(p.date)}</text>`;
+    });
+    if (n) {
+      const last = points[n - 1];
+      s += `<text class="val" x="${x(n - 1)}" y="${y(last.value) - 8}" text-anchor="middle">${last.value}</text>`;
+    }
+    return s + "</svg>";
+  }
+
+  function fgLabel(v) {
+    if (v == null) return "–";
+    if (v < 25) return "극단적 공포";
+    if (v < 45) return "공포";
+    if (v <= 55) return "중립";
+    if (v <= 75) return "탐욕";
+    return "극단적 탐욕";
+  }
+
+  function change(o, d = 2) {
+    if (!o || o.pct == null) return "";
+    const cls = o.pct > 0 ? "up" : o.pct < 0 ? "down" : "";
+    const sign = o.pct > 0 ? "+" : "";
+    const pt = o.chg == null ? "" : `${sign}${num(o.chg, d)} · `;
+    return `<span class="${cls}">${pt}${sign}${num(o.pct, 2)}%</span>`;
+  }
+
+  function pctOnly(o) {
+    if (!o || o.pct == null) return "";
+    const cls = o.pct > 0 ? "up" : o.pct < 0 ? "down" : "";
+    return `<small class="${cls}">${o.pct > 0 ? "+" : ""}${num(o.pct, 2)}%</small>`;
+  }
+
+  // ---------- 러닝 ----------
+  async function running() {
+    let data;
+    try { data = await load("data/running.json"); } catch (e) { fail($("#run-root"), e); return; }
+
+
+    // 주간 목표: 갱신일 기준 이번 주(월~일)와 지난주의 '달린 날' 수
+    const ref = new Date(data.updated + "T00:00:00");
+    const monday = new Date(ref); monday.setDate(ref.getDate() - ((ref.getDay() + 6) % 7));
+    const prevMonday = new Date(monday); prevMonday.setDate(monday.getDate() - 7);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const dates = data.runDates || data.runs.map((r) => r.date);
+    const days = (from, to) => new Set(dates.filter((d) => d >= iso(from) && d < iso(to))).size;
+    const nextMonday = new Date(monday); nextMonday.setDate(monday.getDate() + 7);
+    const thisWeek = days(monday, nextMonday), lastWeek = days(prevMonday, monday);
+    const goal = data.goal.perWeek;
+    const mark = (n) => (n >= goal ? "달성" : `${goal - n}회 남음`);
+
+    const thisMonth = data.monthly[data.monthly.length - 1];
+    const yearKm = (data.years || []).find((y) => y.year === +data.updated.slice(0, 4))?.km || data.monthly.reduce((a, m) => a + m.km, 0);
+    $("#run-stats").innerHTML = `
+      <div class="stat"><div class="label">이번 주</div><div class="value">${thisWeek}번</div></div>
+      <div class="stat"><div class="label">${+thisMonth.month.slice(5)}월</div><div class="value">${num(thisMonth.km, 1)}km</div></div>
+      <div class="stat"><div class="label">올해</div><div class="value">${num(yearKm, 0)}km</div></div>
+      <div class="stat"><div class="label">10km 최고</div><div class="value">45:58</div></div>`;
+
+    $("#run-monthly").innerHTML = barChart(
+      data.monthly.map((m) => ({ label: `${+m.month.slice(5)}`, value: Math.round(m.km), partial: m.partial })),
+      { unit: "km", width: $("#run-monthly").clientWidth - 40 }
+    );
+
+    $("#run-races").innerHTML = data.races.map((r) => `
+      <tr><td>${esc(r.date.length > 4 ? dot(r.date) : r.date)}</td><td>${esc(r.name)}</td><td>${esc(r.dist)}</td>
+      <td class="num"><b>${esc(r.time)}</b></td><td>${esc(r.note || "")}</td></tr>`).join("");
+
+    if ($("#run-certs")) {
+      $("#run-certs").innerHTML = data.races.filter((r) => r.cert).map((r) =>
+        `<a href="${esc(r.cert)}"><img src="${esc(r.cert)}" alt="${esc(r.name)} 기록증" loading="lazy">${esc(r.name)} ${esc(r.time)}</a>`).join("");
+    }
+
+    $("#run-recent").innerHTML = data.runs.map((r) => `
+      <tr><td>${dot(r.date)}</td><td class="num">${num(r.km, 2)}km</td><td class="num">${esc(r.time || "–")}</td>
+      <td class="num">${esc(r.pace ? r.pace + "/km" : "–")}</td></tr>`).join("");
+
+    if (data.years && $("#run-years")) {
+      $("#run-years").innerHTML = data.years.slice().reverse().map((y) => `
+        <tr><td>${y.year}</td><td class="num">${num(y.km, 1)}km</td><td class="num">${y.runs}회</td>
+        <td class="num">${esc(y.pace)}/km</td><td class="num">${num(y.longest, 1)}km</td></tr>`).join("");
+    }
+
+    const p = data.fitness.predictions;
+    if ($("#run-pred")) $("#run-pred").innerHTML = Object.keys(p).map((k) =>
+      `<div class="stat"><div class="label">${esc(k)}</div><div class="value">${esc(p[k])}</div></div>`).join("");
+  }
+
+  // ---------- 투자일기 ----------
+  async function invest() {
+    let m, ins;
+    try { m = await load("data/market.json"); } catch (e) { fail($("#mkt-root"), e); return; }
+    try { ins = await load("data/insights.json"); } catch (e) { ins = { posts: [] }; }
+
+    const d = m.days[m.days.length - 1];
+    $("#mkt-updated").textContent = `${dot(d.date)} 기준 · 미국 지수는 전날 밤 마감`;
+
+    $("#mkt-cards").innerHTML = `
+      <div class="stat"><div class="label">코스피 · ${md(d.kr.session)}</div><div class="value">${num(d.kr.kospi.close)}</div><div class="note">${change(d.kr.kospi)}</div></div>
+      <div class="stat"><div class="label">코스닥 · ${md(d.kr.session)}</div><div class="value">${num(d.kr.kosdaq.close)}</div><div class="note">${change(d.kr.kosdaq)}</div></div>
+      <div class="stat"><div class="label">S&amp;P 500 · ${md(d.us.session)}</div><div class="value">${num(d.us.sp500.close)}</div><div class="note">${change(d.us.sp500)}</div></div>
+      <div class="stat"><div class="label">나스닥 · ${md(d.us.session)}</div><div class="value">${num(d.us.nasdaq.close)}</div><div class="note">${change(d.us.nasdaq)}</div></div>
+      <div class="stat"><div class="label">원/달러 · ${md(d.fx.session)}</div><div class="value">${num(d.fx.usdkrw.close, 1)}</div><div class="note">${change(d.fx.usdkrw, 1)}</div></div>`;
+
+    const memo = $("#mkt-memo");
+    memo.textContent = d.note || "";
+    memo.hidden = !d.note;
+
+    const fg = d.fg.value;
+    $("#fg-gauge").innerHTML = `
+      <div class="gauge"><div class="num">${fg ?? "–"}</div>
+        <div style="flex:1"><div class="bar"><div class="pin" style="left:${fg ?? 50}%"></div></div>
+        <div class="gauge-scale"><span>0 극단적 공포</span><span>50</span><span>극단적 탐욕 100</span></div></div></div>
+      <p class="note">${fgLabel(fg)} · CNN Fear &amp; Greed · ${md(d.fg.session)}</p>`;
+    $("#fg-chart").innerHTML = m.fgHistory.length > 1
+      ? lineChart(m.fgHistory, { width: $("#fg-chart").clientWidth - 40 })
+      : `<div class="empty">기록이 쌓이면 추이 그래프가 그려집니다.</div>`;
+
+    $("#mkt-history").innerHTML = m.days.slice().reverse().map((x) => `
+      <tr><td>${dot(x.date)}</td><td class="num">${num(x.kr.kospi.close)}<br>${pctOnly(x.kr.kospi)}</td>
+      <td class="num">${num(x.us.sp500.close)}<br>${pctOnly(x.us.sp500)}</td>
+      <td class="num">${num(x.fx.usdkrw.close, 1)}</td><td class="num">${x.fg.value ?? "–"}</td></tr>`).join("");
+
+    const posts = (ins.posts || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+    if ($("#insights")) $("#insights").innerHTML = posts.length
+      ? posts.map((p) => `<article class="post"><div class="date">${dot(p.date)}${(p.tags || []).map((t) => ` <span class="tag">${esc(t)}</span>`).join("")}</div>
+          <h3>${esc(p.title)}</h3>${String(p.body || "").split(/\n{2,}/).map((para) => `<p>${esc(para)}</p>`).join("")}</article>`).join("")
+      : `<div class="empty">아직 작성한 인사이트가 없습니다. <code>data/insights.json</code>의 <code>posts</code>에 날짜·제목·본문을 넣으면 여기에 최신순으로 표시됩니다.</div>`;
+  }
+
+  const page = document.body.dataset.page;
+  if (page === "running") running();
+  if (page === "invest") invest();
+})();
