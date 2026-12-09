@@ -517,3 +517,19 @@ body.theme-base { --sand: var(--ink); --olive: var(--ink-3); }
 }
 .cal-key dt small { display: none; font-weight: 600; color: var(--ink-3); letter-spacing: .06em; }
 @media (max-width: 560px) { .cal-key dt small { display: inline; } .cal-key dt small::before { content: "· "; } }
+
+/* 휴대폰에 '동작 줄이기'가 켜져 있어도: 띠는 천천히 흐르고, 등장은 움직임 없이 페이드만 */
+@media (prefers-reduced-motion: reduce) {
+  .tick { animation: tick 70s linear infinite !important; }
+  .js .reveal:not(.hero-xl):not(.band) { opacity: 0 !important; transition: opacity .8s ease !important; }
+  .js .reveal.in:not(.hero-xl):not(.band) { opacity: 1 !important; }
+}
+
+/* 넓은 화면: 가운데 좁은 기둥처럼 보이지 않게 폭을 넓힘. 긴 글 본문은 읽기 폭 유지 */
+@media (min-width: 1280px) {
+  .wrap { max-width: 1240px; }
+  .mega { font-size: clamp(156px, 13vw, 200px); }
+  .tiles { gap: 20px; }
+  .prose > p, .prose > ul, .prose > ol, .prose > blockquote, .prose > h2, .prose > h3 { max-width: 760px; }
+}
+@media (min-width: 1680px) { .wrap { max-width: 1400px; } }
