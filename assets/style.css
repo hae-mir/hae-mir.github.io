@@ -632,3 +632,14 @@ body.theme-base { --sand: var(--ink); --olive: var(--ink-3); }
 .theme-base .prose h2 { counter-increment: sec; display: flex; align-items: center; gap: 14px; margin: 48px 0 16px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); font-size: 19px; line-height: 1.4; }
 .theme-base .prose h2::before { display: inline; content: counter(sec, decimal-leading-zero); width: auto; height: auto; background: none; font-family: "Montserrat", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .1em; color: var(--accent); }
 .prose img.route { display: block; width: 100%; max-width: 420px; height: auto; margin: 8px auto 28px; background: none; border: 0; box-shadow: none; }
+
+/* 경로 + 기록 카드 (러닝 일지) */
+.route-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; margin: 8px 0 32px; }
+.route-card img { width: 100%; max-width: 420px; height: auto; margin: 0 auto; display: block; background: none; border: 0; }
+.route-card dl { margin: 0; }
+.route-card dl div { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; }
+.route-card dt { font-family: "Montserrat", sans-serif; font-weight: 600; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.route-card dl div::after { content: ""; order: 1; flex: 1; border-bottom: 2px dotted var(--line); transform: translateY(-4px); }
+.route-card dd { order: 2; margin: 0; font-family: "Montserrat", sans-serif; font-weight: 700; font-size: 16px; color: var(--ink); white-space: nowrap; }
+.route-card p { grid-column: 1 / -1; margin: 0 !important; text-align: center; font-family: "Montserrat", sans-serif; font-weight: 700; font-size: 11px !important; letter-spacing: .2em; color: var(--accent); }
+@media (max-width: 560px) { .route-card { grid-template-columns: 1fr; gap: 12px; } .route-card img { max-width: 300px; } }
