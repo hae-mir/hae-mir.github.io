@@ -24,7 +24,7 @@ SITE_TITLE = "HAECHAN JEONG"
 # 메뉴 순서. posts_title이 있으면 그 카테고리 글 목록을 페이지에 붙인다.
 CATEGORIES = [
     {"key": "about", "label": "소개", "file": "index.html", "page": "about", "posts_title": None},
-    {"key": "running", "label": "러닝", "file": "running.html", "page": "running", "posts_title": "러닝 일지"},
+    {"key": "running", "label": "러닝", "file": "running.html", "page": "running", "posts_title": "정리한 글"},
     {"key": "invest", "label": "투자일기", "file": "invest.html", "page": "invest", "posts_title": "인사이트"},
     {"key": "study", "label": "연구·공부", "file": "study.html", "page": None, "posts_title": "연구·공부",
      "intro": "논문, 공부한 것, 실험하며 배운 것을 정리하는 곳."},
@@ -128,6 +128,121 @@ def fix_paths(h, root):
     h = re.sub(r"<p>((?:\s*<img[^>]*>\s*)+)</p>", gallery, h)
     h = h.replace("<img ", '<img loading="lazy" ')
     return h
+
+
+# ---------- 러닝 기록 보관함 (연도 → 주 → 하루) ----------
+import datetime as _dtm
+DAILY_RUN = re.compile(r"\d{4}-\d{2}-\d{2}-run\d*$")
+WEEKDAY = "월화수목금토일"
+
+
+def is_daily_run(p):
+    """하루 러닝 기록 글(YYYY-MM-DD-run.md)인지. 대회 정리 같은 글은 아니다."""
+    return p["cat"] == "running" and bool(DAILY_RUN.match(p["slug"][len("running-"):]))
+
+
+def _secs(t):
+    parts = [int(x) for x in str(t).split(":")]
+    s = 0
+    for x in parts:
+        s = s * 60 + x
+    return s
+
+
+def _hms(s):
+    s = int(round(s))
+    h, m, sec = s // 3600, s % 3600 // 60, s % 60
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
+def _pace(s, km):
+    if not km:
+        return ""
+    v = round(s / km)
+    return f"{v // 60}'{v % 60:02d}\""
+
+
+def run_facts(p):
+    """글 맨 위 runfacts 칸에서 거리·시간을 읽는다."""
+    km = re.search(r"<span>거리</span><b>([\d.]+)\s*km</b>", p["html"])
+    tm = re.search(r"<span>시간</span><b>([\d:]+)</b>", p["html"])
+    return (float(km.group(1)) if km else None), (_secs(tm.group(1)) if tm else None)
+
+
+def week_id(d):
+    y, w, _ = d.isocalendar()
+    return f"w{y}-{w:02d}"
+
+
+def run_entries(posts):
+    """하루 기록 글 + data/running.json의 log를 합친다. 글이 있는 날은 글을 쓰고, 글이 없는 날은 기록만 남긴다."""
+    entries = {}
+    for p in posts:
+        if not is_daily_run(p):
+            continue
+        km, s = run_facts(p)
+        entries.setdefault(p["date"], []).append({"date": p["date"], "km": km, "s": s, "post": p})
+    try:
+        log = json.loads((ROOT / "data" / "running.json").read_text(encoding="utf-8")).get("log", [])
+    except Exception:
+        log = []
+    for r in log:
+        if r.get("date") in entries and entries[r["date"]][0].get("post"):
+            for e in entries[r["date"]]:
+                e["km"] = e["km"] or r.get("km")
+                e["s"] = e["s"] or r.get("s")
+            continue
+        if (r.get("km") or 0) < 1:
+            continue
+        entries.setdefault(r["date"], []).append({"date": r["date"], "km": r.get("km"), "s": r.get("s"), "post": None})
+    return sorted((e for es in entries.values() for e in es), key=lambda e: e["date"], reverse=True)
+
+
+def run_archive(posts, root, years_meta=None):
+    entries = run_entries(posts)
+    if not entries:
+        return '<div class="empty">아직 기록이 없습니다.</div>'
+    years_meta = {y["year"]: y for y in (years_meta or [])}
+    years, out = {}, []
+    for e in entries:
+        d = _dtm.date.fromisoformat(e["date"])
+        iy, iw, _ = d.isocalendar()
+        years.setdefault(iy, {}).setdefault(iw, []).append((d, e))
+    first = True
+    for y in sorted(years, reverse=True):
+        weeks = years[y]
+        n = sum(len(v) for v in weeks.values())
+        km = sum((e["km"] or 0) for v in weeks.values() for _, e in v)
+        ym = years_meta.get(y)
+        ytot = (f'{ym["runs"]}회 · {ym["km"]:,.1f}km' if ym else f"{n}회 · {km:,.1f}km")
+        out.append(f'<div class="yr" id="y{y}"><b>{y}</b><span>{ytot}</span></div>')
+        for w in sorted(weeks, reverse=True):
+            runs = sorted(weeks[w], key=lambda x: x[0], reverse=True)
+            mon = _dtm.date.fromisocalendar(y, w, 1)
+            sun = mon + _dtm.timedelta(days=6)
+            rng = f"{mon.month}월 {mon.day}일 ~ " + (f"{sun.day}일" if sun.month == mon.month else f"{sun.month}월 {sun.day}일")
+            wkm = sum((e["km"] or 0) for _, e in runs)
+            ws = sum((e["s"] or 0) for _, e in runs)
+            rows = []
+            for d, e in runs:
+                p = e["post"]
+                day = f'<time datetime="{d.isoformat()}">{d.month}.{d.day:02d} <i>{WEEKDAY[d.weekday()]}</i></time>'
+                bits = [x for x in [_pace(e["s"], e["km"]) if e["s"] else "", _hms(e["s"]) if e["s"] else ""] if x]
+                if p:
+                    bits += [esc(t) for t in p["tags"] if not re.match(r"^[\d.]+\s*km$", str(t))]
+                    title = f'<a href="{root}posts/{p["slug"]}.html">{esc(p["title"])}</a>'
+                    feel = f'<q>{esc(str(p["feel"]).split(chr(10))[0])}</q>' if p.get("feel") else ""
+                    cls = ""
+                else:
+                    title, feel, cls = "<span>일지 없음</span>", "", ' class="plain"'
+                rows.append(f'<li{cls}>{day}<div class="t">{title}<small>{" · ".join(bits)}</small>{feel}</div>'
+                            f'<b class="km">{(e["km"] or 0):.2f}<u>km</u></b></li>')
+            op = " open" if first else ""
+            first = False
+            out.append(f'<details class="wkf" id="w{y}-{w:02d}"{op}><summary><span class="wn">W{w:02d}</span>'
+                       f'<span class="rng">{rng}</span><span class="tot"><b>{wkm:.1f}</b>km · {len(runs)}회'
+                       f'<em> · {_hms(ws)}</em></span></summary><ul class="days">{"".join(rows)}</ul></details>')
+    return "".join(out)
 
 
 # ---------- 레이아웃 ----------
@@ -248,7 +363,7 @@ def posts_section(cat, posts, page, root):
     total = len(posts)
     pages = max(1, math.ceil(total / PER_PAGE))
     chunk = posts[(page - 1) * PER_PAGE: page * PER_PAGE]
-    en = {"running": "Journal", "invest": "Notes", "study": "Notes", "life": "Days"}.get(cat["key"], "")
+    en = {"running": "Notes", "invest": "Notes", "study": "Notes", "life": "Days"}.get(cat["key"], "")
     head = f'<h2 data-en="{en}">{esc(cat["posts_title"])}</h2>'
     if not total:
         lst = '<div class="empty">아직 쓴 글이 없습니다.</div>'
@@ -269,7 +384,8 @@ def build():
     (OUT / ".nojekyll").write_text("")
 
     posts = load_posts()
-    by_cat = {c["key"]: pinned_first([p for p in posts if p["cat"] == c["key"]]) for c in CATEGORIES}
+    # 러닝 하루 기록은 보관함(연도 → 주)에만 두고, 글 목록에는 따로 쓴 글만 남긴다.
+    by_cat = {c["key"]: pinned_first([p for p in posts if p["cat"] == c["key"] and not is_daily_run(p)]) for c in CATEGORIES}
 
     for c in CATEGORIES:
         cposts = by_cat[c["key"]]
@@ -282,9 +398,22 @@ def build():
                 en = {"study": "Study", "life": "Days"}.get(c["key"], c["label"])
                 body = f'<header class="hero"><h1>{esc(en)}</h1><p>{esc(c["label"])} · {esc(intro)}</p></header><!--POSTS-->'
             if c["key"] == "about":
-                recent = "".join(post_card(p, "") for p in posts[:5]) or '<div class="empty">아직 글이 없습니다.</div>'
+                daily = [p for p in posts if is_daily_run(p)]
+                feed = [p for p in posts if not is_daily_run(p) or (daily and p is daily[0])]
+                recent = "".join(post_card(p, "") for p in feed[:5]) or '<div class="empty">아직 글이 없습니다.</div>'
                 sec_recent = f'<section class="reveal"><h2 data-en="Latest">최근 글</h2>{recent}</section>'
                 body = body.replace("<!--RECENT-->", sec_recent) if "<!--RECENT-->" in body else body + sec_recent
+            if c["key"] == "running" and page == 1:
+                try:
+                    ymeta = json.loads((ROOT / "data" / "running.json").read_text(encoding="utf-8")).get("years")
+                except Exception:
+                    ymeta = None
+                arch = (f'<section id="log" class="archive"><h2 data-en="Journal">러닝 일지</h2>'
+                        f'<p class="sub">하루 기록은 주마다 묶어 둡니다. 주를 누르면 그 주에 달린 날이 펼쳐집니다.</p>'
+                        f'{run_archive(posts, "", ymeta)}</section>'
+                        '<script>{const h=location.hash.slice(1),el=h&&document.getElementById(h);'
+                        'if(el&&el.tagName==="DETAILS"){el.open=true;}}</script>')
+                body = body.replace("<!--ARCHIVE-->", arch) if "<!--ARCHIVE-->" in body else body + arch
             if c["posts_title"]:
                 sec = posts_section(c, cposts, page, "")
                 body = body.replace("<!--POSTS-->", sec) if "<!--POSTS-->" in body else body + sec
@@ -318,8 +447,12 @@ def build():
         auto = '<p class="note">기록과 분석은 COROS 데이터로 자동 작성했습니다.</p>' if p.get("auto") else ""
         disclaimer = ('<p class="disclaimer">개인 기록이며 투자 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</p>'
                       if p["cat"] == "invest" else "")
+        back = f'{root}{c["file"]}#posts'
+        if is_daily_run(p):
+            d = _dtm.date.fromisoformat(p["date"])
+            back = f'{root}{c["file"]}#{week_id(d)}'
         body = (f'<article class="article"><header class="hero">'
-                f'<p class="meta"><a href="{root}{c["file"]}#posts">{c["label"]}</a> · 작성 {dot(p["date"])}'
+                f'<p class="meta"><a href="{back}">{c["label"]}</a> · 작성 {dot(p["date"])}'
                 + (f' · 수정 {dot(p["updated"])}' if p.get("updated") and p["updated"] > p["date"] else "")
                 + f' {tags}</p>'
                 f'<h1>{title_html(p["title"])}</h1></header>{note}'
