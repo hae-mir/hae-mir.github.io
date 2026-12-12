@@ -44,6 +44,7 @@ GitHub에서 파일을 열고 연필 아이콘 → 수정 → Commit changes.
 
 ## 러닝 일지 자동 작성
 `tools/add_run.py run.json`이 COROS 데이터(JSON)로 러닝 글을 만들고 `data/running.json`을 갱신합니다. 매일 밤 예약 작업이 실행합니다. 같은 날짜 글이 이미 있으면(사진으로 직접 만든 글 등) 건너뜁니다.
+사진으로 일지를 직접 쓸 때는 글과 함께 `python tools/add_run.py run.json --data-only`를 실행해 `data/running.json`에도 그날 기록을 넣습니다. 러닝 페이지의 분석·통계·달력은 이 파일만 읽기 때문입니다. 같은 기록이 이미 있으면 건너뛰어서 두 번 들어가지 않습니다.
 느낌은 글 머리말에 `feel: 내용`을 넣으면 "느낌" 상자로 보입니다.
 
 

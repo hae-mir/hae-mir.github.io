@@ -17,7 +17,8 @@ GitHub Pages로 공개되는 개인 홈페이지. 카테고리는 소개, 러닝
 - 사진: `content/images/...`, 글에서는 `images/...` 상대 경로. 휴대폰 캡처는 `{: .shot}`, 가로 캡처는 `{: .cap}`
 - 고정 페이지: `content/pages/*.html`, 스타일 `assets/style.css`, 스크립트 `assets/site.js`
 - 데이터: `data/running.json`(러닝 통계·달력·라벨), `data/market.json`(시장 기록, `note` 필드는 사용자만 씀)
-- 도구: `tools/add_run.py`(COROS 러닝 → 일지 글), `tools/lock_post.py`(비밀번호 잠금 글, 원본은 `private/`에 두고 절대 커밋하지 않음)
+- 도구: `tools/add_run.py`(COROS 러닝 → 일지 글)
+- 러닝 일지를 캡처로 직접 써서 올릴 때는 같은 커밋에서 `python tools/add_run.py run.json --data-only`로 `data/running.json`도 갱신한다. run.json은 date, distance_km, time_s(운동 시간), avg_hr, focus. 러닝 페이지 분석·통계·달력은 이 파일만 읽는다., `tools/lock_post.py`(비밀번호 잠금 글, 원본은 `private/`에 두고 절대 커밋하지 않음)
 - 템플릿: `templates/`
 
 ## 글 말투
