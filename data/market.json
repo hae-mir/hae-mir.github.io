@@ -192,6 +192,27 @@
       "fg": {
         "session": "2026-12-14",
         "value": null
+      },
+      "kr": {
+        "session": "2026-12-15",
+        "kospi": {
+          "close": 5010.04,
+          "chg": -121.2,
+          "pct": -2.36
+        },
+        "kosdaq": {
+          "close": 740.52,
+          "chg": 6.35,
+          "pct": 0.86
+        }
+      },
+      "fx": {
+        "session": "2026-12-15",
+        "usdkrw": {
+          "close": 1344.4,
+          "chg": 22.1,
+          "pct": null
+        }
       }
     }
   ],
