@@ -426,6 +426,12 @@ def build():
             data_page = DATA_PAGES.get(c["key"], "") if page == 1 else ""
             (OUT / fname).write_text(layout(title, body, c["key"], "", data_page), encoding="utf-8")
 
+    # 연말 리캡: content/pages/recap-<연도>.html → recap-<연도>.html
+    for f in sorted((ROOT / "content" / "pages").glob("recap-*.html")):
+        y = f.stem.split("-")[1]
+        (OUT / f.name).write_text(layout(f"{y} RECAP · {SITE_TITLE}", f.read_text(encoding="utf-8"), "running",
+                                         desc=f"{y}년 러닝 리캡. 달린 거리, 경로, 대회 코스."), encoding="utf-8")
+
     (OUT / "posts").mkdir()
     for i, p in enumerate(posts):
         root = "../"

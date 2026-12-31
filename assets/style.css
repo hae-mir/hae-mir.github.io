@@ -677,3 +677,22 @@ details.wkf summary:hover .rng { color: var(--accent); }
   .days li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; padding-left: 0; }
   .days time i { display: block; margin: 0; }
 }
+
+/* 2026 RECAP: 요일·출발 시각 그림, 러닝 페이지 버튼. 나머지 스타일은 content/pages/recap-2026.html 안에 있다 */
+.rc-link { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 22px; background: var(--accent); color: #140b05; font-weight: 700; font-size: 18px; }
+.rc-link:hover { text-decoration: none; background: #ff8a3d; }
+.rc-link b { font-family: "Montserrat", sans-serif; font-size: 24px; white-space: nowrap; }
+.rc-ty { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+.rc-wd div { display: grid; grid-template-columns: 24px minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 7px 0; font-weight: 600; }
+.rc-wd b { text-align: right; font-size: 14px; } .rc-wd u { display: block; height: 16px; } .rc-wd i { display: block; height: 100%; background: var(--ink); transform-origin: left; transition: transform .9s cubic-bezier(.16, .84, .3, 1); transition-delay: calc(var(--i) * .09s); }
+.rc-wd .t { color: var(--accent); } .rc-wd .t i { background: #f05414; }
+.js #rc-type:not(.play) .rc-wd i { transform: scaleX(0); transition: none; }
+.rc-ck { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
+.rc-ck circle { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.rc-ck line { stroke: var(--ink); stroke-width: 10; stroke-dasharray: 1; transition: stroke-dashoffset .8s cubic-bezier(.16, .84, .3, 1); transition-delay: calc(.2s + var(--i) * .05s); }
+.rc-ck line.t { stroke: #f05414; }
+.js #rc-type:not(.play) .rc-ck line { stroke-dashoffset: 1; transition: none; }
+.rc-ck text { font: 600 14px Pretendard, sans-serif; fill: var(--ink-2); text-anchor: middle; } .rc-ck text.c { fill: var(--ink); }
+@media (max-width: 760px) { .rc-ty { grid-template-columns: minmax(0, 1fr); } }
+.rc-link span { font-family: "Montserrat", Pretendard, sans-serif; font-weight: 800; font-size: clamp(34px, 8vw, 84px); line-height: .95; letter-spacing: -0.04em; }
+.rc-link { padding: 26px 22px; }
